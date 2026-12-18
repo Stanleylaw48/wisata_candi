@@ -1,121 +1,89 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../data/candi_data.dart';
+import '../models/candi.dart';
+import '../widgets/animated_entrance.dart';
+import '../widgets/item_card.dart';
 
-import 'package:flutter/material.dart';
-import 'package:wisata_candi/data/wisata_candi.dart';
-import 'package:wisata_candi/models/candi.dart';
-
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _isSignedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSignInStatus();
+  }
+
+  Future<void> _loadSignInStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _isSignedIn = prefs.getBool('isSignedIn') ?? false;
+    });
+  }
+
+  Future<void> _openAuthRoute(String routeName) async {
+    await Navigator.pushNamed(context, routeName);
+    await _loadSignInStatus();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Wisata Candi'),
-        centerTitle: true,
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: candiList.length,
-        itemBuilder: (context, index) {
-          final Candi candi = candiList[index];
-
-          return Card(
-            margin: const EdgeInsets.only(bottom: 20),
-            elevation: 4,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Gambar candi
-                Image.asset(
-                  candi.imageAsset,
-                  width: double.infinity,
-                  height: 200,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Image.asset(
-                      'assets/images/placeholder_image.png',
-                      width: double.infinity,
-                      height: 200,
-                      fit: BoxFit.cover,
-                    );
-                  },
-                ),
-
-                // Nama dan lokasi candi
+        actions: _isSignedIn
+            ? [
                 Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        candi.name,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on,
-                            color: Colors.deepPurple,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              candi.location,
-                              style: TextStyle(
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Text(
-                        candi.description,
-                        textAlign: TextAlign.justify,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Text(
-                        'Tahun pembangunan: ${candi.built}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: Colors.deepPurple,
-                        ),
-                      ),
-
-                      const SizedBox(height: 5),
-
-                      Text(
-                        'Jenis: ${candi.type}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Icon(
+                    Icons.account_circle,
+                    color: Colors.deepPurple,
+                  ),
+                ),
+              ]
+            : [
+                TextButton(
+                  onPressed: () => _openAuthRoute('/signin'),
+                  child: const Text('Sign In'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: TextButton(
+                    onPressed: () => _openAuthRoute('/signup'),
+                    child: const Text('Sign Up'),
                   ),
                 ),
               ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: GridView.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 0.85,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
             ),
-          );
-        },
+            padding: const EdgeInsets.all(8),
+            itemCount: candiList.length,
+            itemBuilder: (context, index) {
+              Candi candi = candiList[index];
+              return AnimatedEntrance(
+                index: index,
+                child: ItemCard(candi: candi),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
